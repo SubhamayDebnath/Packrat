@@ -30,7 +30,7 @@ export default async function HomePage({
         currentGroupId,
         query: (q ?? "").slice(0, 200),
         page: parsePage(page),
-        view: jar.get(VIEW_COOKIE)?.value === "card" ? "card" : "list",
+        view: jar.get(VIEW_COOKIE)?.value === "list" ? "list" : "card",
       }}
     >
       <Dashboard />

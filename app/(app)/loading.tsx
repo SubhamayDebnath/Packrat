@@ -5,9 +5,9 @@ export default function Loading() {
       <div className="h-14" />
       <div className="mx-auto w-full max-w-2xl animate-pulse px-4 pt-6">
         <div className="h-8 rounded-lg bg-muted" />
-        <div className="mt-4 grid gap-2">
-          {Array.from({ length: 10 }, (_, i) => (
-            <div key={i} className="h-11 rounded-xl bg-muted/60" />
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i} className="aspect-[4/3] rounded-xl bg-muted/60" />
           ))}
         </div>
       </div>

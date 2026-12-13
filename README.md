@@ -6,8 +6,8 @@ A private, self-hosted link and bookmark library. Next.js 16, TypeScript, MongoD
 - The admin adds family or friends from **Settings → Users**. Everyone gets a fully separate library.
 - Paste a URL and the title, description and favicon are fetched for you.
 - Color-coded groups. Every group is **private** until you switch it to **Public**, which gives it a read-only link.
-- Instant search across title, link and group. Results are paginated (10 per page) and the search, page and group live in the URL, so reload, Back and Forward keep your place.
-- Show links as a list or as cards with the page's preview (Open Graph) image. The button next to **+** switches, and the choice is remembered.
+- Instant search across title, link and group. Results are paginated (12 per page) and the search, page and group live in the URL, so reload, Back and Forward keep your place.
+- Links show as cards with the page's preview (Open Graph) image by default, or as a list. The button next to **+** switches, and the choice is remembered.
 - Multi-select, right-click menu, keyboard shortcuts (hover a row to see `Ctrl/⌘ Enter` to open it).
 - Deleting a group deletes the links inside it. Settings → Danger zone deletes all your groups and bookmarks, or (for non-admin users) your whole account, each with two confirmations. It only ever touches your own data. The admin account can't be deleted in the app; remove the database and hosting to start over.
 - Import and export the standard browser bookmarks HTML file.
