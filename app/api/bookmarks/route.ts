@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { ApiError, handler, readJson } from "@/lib/server/api";
+import { buildCardImage } from "@/lib/server/card-image";
 import { Bookmark } from "@/lib/server/models/bookmark";
 import { Group } from "@/lib/server/models/group";
 import { fetchMetadataCached, normalizeUrl } from "@/lib/server/metadata";
@@ -35,6 +37,7 @@ export const POST = handler({ auth: "user" }, async ({ req, user }) => {
     title: data.title || meta.title,
     description: meta.description,
     domain: meta.domain,
+    ogImage: meta.ogImage,
     ...(meta.favicon
       ? {
           faviconData: meta.favicon.data,
@@ -43,5 +46,8 @@ export const POST = handler({ auth: "user" }, async ({ req, user }) => {
         }
       : {}),
   });
+  // Prepare the card image once the reply is sent, so saving stays fast.
+  const { ogImage } = meta;
+  if (ogImage) after(() => buildCardImage(bookmark._id, ogImage));
   return { bookmark: toBookmark(bookmark) };
 });

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,11 +27,13 @@ export function GroupDialog() {
   const { open, group } = useUi((s) => s.groupDialog);
   const close = useUi((s) => s.closeGroupDialog);
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent>
-        <GroupForm group={group} onDone={close} />
-      </DialogContent>
-    </Dialog>
+    <MotionConfig reducedMotion="user">
+      <Dialog open={open} onOpenChange={(o) => !o && close()}>
+        <DialogContent>
+          <GroupForm group={group} onDone={close} />
+        </DialogContent>
+      </Dialog>
+    </MotionConfig>
   );
 }
 

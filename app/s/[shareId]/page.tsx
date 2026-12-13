@@ -27,17 +27,20 @@ export default async function SharedGroupPage({
   if (!group) notFound();
   const [owner, items] = await Promise.all([
     User.findById(group.userId).select("username").lean(),
-    Bookmark.find({ groupId: group._id }).sort({ createdAt: -1 }).limit(500).lean(),
+    Bookmark.find({ groupId: group._id })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(500)
+      .lean(),
   ]);
 
   return (
     <>
       <header className="w-full">
-        <div className="mx-auto flex h-14 w-full max-w-4xl items-center px-4">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center px-4">
           <Logo />
         </div>
       </header>
-      <main className="mx-auto w-full max-w-2xl px-4 pt-8 pb-24">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-8 pb-24">
         <div className="flex items-center gap-2">
           <GroupDot color={group.color} />
           <h1 className="text-base font-semibold">{group.name}</h1>

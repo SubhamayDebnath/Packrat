@@ -39,17 +39,18 @@ export const toBookmark = (b: {
   groupId: Id;
   url: string;
   title: string;
-  description?: string;
   domain: string;
   faviconVersion?: number;
+  ogImage?: string | null;
+  imageVersion?: number;
   createdAt?: Date;
 }): Bookmark => ({
   id: String(b._id),
   groupId: String(b.groupId),
   url: b.url,
   title: b.title,
-  description: b.description ?? "",
   domain: b.domain,
   favicon: b.faviconVersion ?? 0,
+  image: b.ogImage === "" ? -1 : (b.imageVersion ?? 0),
   createdAt: (b.createdAt ?? new Date()).toISOString(),
 });

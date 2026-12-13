@@ -10,11 +10,14 @@ export type Metadata = {
   description: string;
   domain: string;
   favicon: { data: Buffer; type: string } | null;
+  /** undefined = the page could not be loaded, "" = it has no preview image. */
+  ogImage?: string;
 };
 
 const UA = "Mozilla/5.0 (compatible; PackratBot/1.0; +link-preview)";
 const MAX_HTML = 1_000_000;
 const MAX_ICON = 32 * 1024;
+const MAX_IMAGE = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
 const ICON_TYPES = new Set([
   "image/png",
@@ -95,6 +98,7 @@ async function safeFetch(start: URL, accept: string, maxBytes: number) {
 
     const chunks: Uint8Array[] = [];
     let size = 0;
+    let truncated = false;
     const reader = res.body.getReader();
     while (true) {
       const { done, value } = await reader.read();
@@ -102,6 +106,7 @@ async function safeFetch(start: URL, accept: string, maxBytes: number) {
       size += value.byteLength;
       if (size > maxBytes) {
         await reader.cancel();
+        truncated = true;
         break; // enough: titles and icons live near the top
       }
       chunks.push(value);
@@ -110,6 +115,7 @@ async function safeFetch(start: URL, accept: string, maxBytes: number) {
       url,
       type: (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase(),
       body: Buffer.concat(chunks),
+      truncated,
     };
   }
   throw new Error("too_many_redirects");
@@ -121,8 +127,8 @@ const clip = (value: string | undefined, max: number) =>
 async function fetchIcon(candidates: URL[]): Promise<Metadata["favicon"]> {
   for (const candidate of candidates.slice(0, 3)) {
     try {
-      const { body, type } = await safeFetch(candidate, "image/*", MAX_ICON + 1);
-      if (body.length === 0 || body.length > MAX_ICON) continue;
+      const { body, type, truncated } = await safeFetch(candidate, "image/*", MAX_ICON);
+      if (body.length === 0 || truncated) continue;
       let mime = type;
       if (!ICON_TYPES.has(mime)) {
         if (candidate.pathname.endsWith(".ico")) mime = "image/x-icon";
@@ -134,6 +140,48 @@ async function fetchIcon(candidates: URL[]): Promise<Metadata["favicon"]> {
     }
   }
   return null;
+}
+
+function findOgImage($: cheerio.CheerioAPI, base: URL) {
+  const href =
+    $('meta[property="og:image:secure_url"]').attr("content") ||
+    $('meta[property="og:image"]').attr("content") ||
+    $('meta[name="twitter:image"]').attr("content") ||
+    $('meta[name="twitter:image:src"]').attr("content");
+  if (!href) return "";
+  try {
+    const u = new URL(href, base);
+    const web = u.protocol === "http:" || u.protocol === "https:";
+    return web && u.href.length <= 2048 ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Looks up only the preview image of a page, for bookmarks saved without one. */
+export async function fetchOgImageUrl(input: URL): Promise<string | undefined> {
+  try {
+    const page = await safeFetch(input, "text/html,application/xhtml+xml", MAX_HTML);
+    return findOgImage(cheerio.load(page.body.toString("utf8")), page.url);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Downloads a preview image through the same SSRF guard as everything else. */
+export async function fetchImage(src: string): Promise<Buffer | null> {
+  const url = normalizeUrl(src);
+  if (!url) return null;
+  try {
+    const res = await safeFetch(
+      url,
+      "image/webp,image/png,image/jpeg,image/*",
+      MAX_IMAGE,
+    );
+    return res.truncated || !res.body.length ? null : res.body;
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchMetadata(input: URL): Promise<Metadata> {
@@ -194,7 +242,15 @@ export async function fetchMetadata(input: URL): Promise<Metadata> {
   push("/favicon.ico");
 
   const favicon = await fetchIcon(candidates);
-  return { url: input.toString(), title, description, domain: fallback.domain, favicon };
+  const ogImage = $ ? findOgImage($, base) : "";
+  return {
+    url: input.toString(),
+    title,
+    description,
+    domain: fallback.domain,
+    favicon,
+    ogImage,
+  };
 }
 
 // Tiny cache so "preview in the dialog" and "save" do not fetch the same page twice.

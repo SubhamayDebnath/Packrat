@@ -1,11 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 import { toast } from "sonner";
 import { api, ApiClientError } from "@/lib/api-client";
-import { GROUP_COOKIE } from "@/lib/constants";
+import { GROUP_COOKIE, VIEW_COOKIE } from "@/lib/constants";
+import { parsePage } from "@/lib/visible";
 import type { Bookmark, Group, ImportPayload, User } from "@/types";
+
+export type View = "list" | "card";
 
 export type AppState = {
   user: User;
@@ -14,6 +17,7 @@ export type AppState = {
   currentGroupId: string;
   query: string;
   page: number;
+  view: View;
   selectMode: boolean;
   selected: string[];
   activeId: string | null;
@@ -21,7 +25,9 @@ export type AppState = {
 
   setUser: (user: User) => void;
   setQuery: (query: string) => void;
-  setPage: (page: number) => void;
+  /** Adds a history entry, so Back returns to the previous page. */
+  setPage: (page: number, options?: { replace?: boolean }) => void;
+  setView: (view: View) => void;
   setCurrentGroup: (id: string) => void;
   setActive: (id: string | null) => void;
   setRenaming: (id: string | null) => void;
@@ -52,27 +58,50 @@ export type AppState = {
 
 type Init = Pick<
   AppState,
-  "user" | "groups" | "bookmarks" | "currentGroupId" | "query" | "page"
+  "user" | "groups" | "bookmarks" | "currentGroupId" | "query" | "page" | "view"
 >;
 
 const plural = (n: number) => `${n} bookmark${n === 1 ? "" : "s"}`;
 const message = (e: unknown) =>
   e instanceof ApiClientError ? e.message : "Something went wrong. Try again.";
 
-// Search and page live in the URL (?q=…&page=…), so a reload lands exactly where you were.
-// Debounced because Safari throttles history.replaceState.
+type Location = Pick<AppState, "query" | "page" | "currentGroupId">;
+
+/** The address of a given search, page and group: ?q=…&page=…&group=… */
+export function pageHref({ query, page, currentGroupId }: Location) {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  if (page > 1) params.set("page", String(page));
+  params.set("group", currentGroupId);
+  return `/?${params}`;
+}
+
+// Page and group changes push a history entry. Typing only replaces the current one,
+// debounced because Safari throttles history.replaceState.
 let urlTimer: ReturnType<typeof setTimeout> | undefined;
-function syncUrl(query: string, page: number) {
+let flushUrl: (() => void) | undefined;
+
+function replaceUrl(location: Location, delay = 250) {
   clearTimeout(urlTimer);
-  urlTimer = setTimeout(() => {
+  flushUrl = () => {
+    flushUrl = undefined;
     try {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set("q", query.trim());
-      if (page > 1) params.set("page", String(page));
-      const qs = params.toString();
-      window.history.replaceState(null, "", `${location.pathname}${qs ? `?${qs}` : ""}`);
+      window.history.replaceState(null, "", pageHref(location));
     } catch {}
-  }, 250);
+  };
+  if (delay) urlTimer = setTimeout(flushUrl, delay);
+  else flushUrl();
+}
+
+function pushUrl(location: Location) {
+  clearTimeout(urlTimer);
+  flushUrl?.(); // keep the search on the entry we are leaving
+  try {
+    const href = pageHref(location);
+    // Picking what is already shown must not add a duplicate history entry.
+    if (href === `${window.location.pathname}${window.location.search}`) return;
+    window.history.pushState(null, "", href);
+  } catch {}
 }
 
 function createAppStore(init: Init) {
@@ -86,16 +115,22 @@ function createAppStore(init: Init) {
     setUser: (user) => set({ user }),
     setQuery: (query) => {
       set({ query, page: 1 });
-      syncUrl(query, 1);
+      replaceUrl(get());
     },
-    setPage: (page) => {
-      set({ page });
-      syncUrl(get().query, page);
+    setPage: (page, options) => {
+      if (page === get().page) return;
+      set({ page, activeId: null });
+      if (options?.replace) replaceUrl(get(), 0);
+      else pushUrl(get());
+    },
+    setView: (view) => {
+      document.cookie = `${VIEW_COOKIE}=${view}; path=/; max-age=31536000; samesite=lax`;
+      set({ view, activeId: null });
     },
     setCurrentGroup: (id) => {
       document.cookie = `${GROUP_COOKIE}=${id}; path=/; max-age=31536000; samesite=lax`;
       set({ currentGroupId: id, page: 1, selected: [], selectMode: false });
-      syncUrl(get().query, 1);
+      pushUrl(get());
     },
     setActive: (activeId) => set({ activeId }),
     setRenaming: (renamingId) => set({ renamingId }),
@@ -267,6 +302,32 @@ export function AppStoreProvider({
   children: ReactNode;
 }) {
   const [store] = useState(() => createAppStore(init));
+
+  // Back and Forward: read the search, page and group out of the address again.
+  useEffect(() => {
+    function onPopState() {
+      clearTimeout(urlTimer);
+      flushUrl = undefined;
+      const params = new URLSearchParams(window.location.search);
+      const { groups } = store.getState();
+      const wanted = params.get("group");
+      store.setState({
+        query: (params.get("q") ?? "").slice(0, 200),
+        page: parsePage(params.get("page")),
+        currentGroupId: groups.find((g) => g.id === wanted)?.id ?? groups[0].id,
+        selected: [],
+        selectMode: false,
+        activeId: null,
+      });
+    }
+    // Every history entry names its group, so going back can never guess wrong.
+    if (!new URLSearchParams(window.location.search).has("group")) {
+      replaceUrl(store.getState(), 0);
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [store]);
+
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
 

@@ -21,5 +21,6 @@ export const DEFAULT_GROUP_COLOR = GROUP_COLORS[0];
 
 export const SESSION_COOKIE = "pr_session";
 export const GROUP_COOKIE = "pr_group";
+export const VIEW_COOKIE = "pr_view";
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 export const ACTIVATION_TTL_MS = 1000 * 60 * 60 * 24 * 7;

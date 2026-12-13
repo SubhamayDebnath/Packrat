@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { ApiError, handler } from "@/lib/server/api";
+import { buildCardImage } from "@/lib/server/card-image";
 import { Bookmark } from "@/lib/server/models/bookmark";
 import { fetchMetadata, normalizeUrl } from "@/lib/server/metadata";
 import { hit } from "@/lib/server/rate-limit";
@@ -24,6 +26,13 @@ export const POST = handler({ auth: "user" }, async ({ user, params }) => {
     bookmark.faviconType = meta.favicon.type;
     bookmark.faviconVersion = (bookmark.faviconVersion ?? 0) + 1;
   }
+  if (meta.ogImage !== undefined) {
+    bookmark.ogImage = meta.ogImage;
+    bookmark.set("thumbData", undefined);
+    bookmark.imageVersion = (bookmark.imageVersion ?? 0) + 1;
+  }
   await bookmark.save();
+  const { ogImage } = meta;
+  if (ogImage) after(() => buildCardImage(bookmark._id, ogImage));
   return { bookmark: toBookmark(bookmark) };
 });

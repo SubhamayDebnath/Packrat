@@ -30,10 +30,23 @@ export async function ensureDefaultGroup(userId: string | Types.ObjectId) {
 }
 
 export async function getHomeData(userId: string) {
-  await ensureDefaultGroup(userId);
-  const [groups, bookmarks] = await Promise.all([
-    Group.find({ userId }).sort({ isDefault: -1, createdAt: 1 }).lean(),
-    Bookmark.find({ userId }).sort({ createdAt: -1 }).limit(5000).lean(),
+  await connectDB();
+  const findGroups = () =>
+    Group.find({ userId }).sort({ isDefault: -1, createdAt: 1 }).lean();
+  const [found, bookmarks] = await Promise.all([
+    findGroups(),
+    // Only the fields the page shows, so the payload stays small for big libraries.
+    Bookmark.find({ userId })
+      .select("groupId url title domain faviconVersion ogImage imageVersion createdAt")
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(5000)
+      .lean(),
   ]);
+  // The default group is only written when it is missing, not on every page load.
+  let groups = found;
+  if (!groups.some((g) => g.isDefault)) {
+    await ensureDefaultGroup(userId);
+    groups = await findGroups();
+  }
   return { groups: groups.map(toGroup), bookmarks: bookmarks.map(toBookmark) };
 }

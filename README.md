@@ -6,7 +6,8 @@ A private, self-hosted link and bookmark library. Next.js 16, TypeScript, MongoD
 - The admin adds family or friends from **Settings → Users**. Everyone gets a fully separate library.
 - Paste a URL and the title, description and favicon are fetched for you.
 - Color-coded groups. Every group is **private** until you switch it to **Public**, which gives it a read-only link.
-- Instant search across title, link and group. Results are paginated (10 per page) and the search and page live in the URL, so a reload keeps your place.
+- Instant search across title, link and group. Results are paginated (10 per page) and the search, page and group live in the URL, so reload, Back and Forward keep your place.
+- Show links as a list or as cards with the page's preview (Open Graph) image. The button next to **+** switches, and the choice is remembered.
 - Multi-select, right-click menu, keyboard shortcuts (hover a row to see `Ctrl/⌘ Enter` to open it).
 - Deleting a group deletes the links inside it. Settings → Danger zone deletes all your groups and bookmarks, or (for non-admin users) your whole account, each with two confirmations. It only ever touches your own data. The admin account can't be deleted in the app; remove the database and hosting to start over.
 - Import and export the standard browser bookmarks HTML file.
@@ -42,19 +43,20 @@ Passwords are changed from **Settings → General → Change password**. If some
 
 ## Security
 
-| Area                 | What it does                                                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sessions             | JWT (HS256) in an `httpOnly`, `SameSite=Lax`, `Secure` (production) cookie, 7 days.                                                                     |
-| Revocation           | Each request re-checks the user. Deleting a user, or changing a password, signs them out at once.                                                       |
-| Passwords            | bcrypt, cost 12. 8 to 72 characters with a letter and a number.                                                                                         |
-| Brute force          | Mongo-backed rate limits on login, sign-up and activation (works across serverless instances).                                                          |
-| Timing               | Unknown emails cost the same as wrong passwords, so accounts cannot be enumerated.                                                                      |
-| CSRF                 | SameSite cookies plus a same-origin check on every write.                                                                                               |
-| Admin                | The database enforces a single admin (unique partial index), so the first-user race is safe.                                                            |
-| Link previews (SSRF) | Only http(s). Private, loopback, link-local and cloud-metadata addresses are blocked at connect time on every redirect hop. Size and time limits apply. |
-| Favicons             | Stored in MongoDB and served from your own origin, so the browser never contacts third-party sites. SVG icons are skipped.                              |
-| Headers              | CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer and permissions policies.                                                                |
-| Validation           | Every input is checked with Zod on the server.                                                                                                          |
+| Area                 | What it does                                                                                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sessions             | JWT (HS256) in an `httpOnly`, `SameSite=Lax`, `Secure` (production) cookie, 7 days.                                                                         |
+| Revocation           | Each request re-checks the user. Deleting a user, or changing a password, signs them out at once.                                                           |
+| Passwords            | bcrypt, cost 12. 8 to 72 characters with a letter and a number.                                                                                             |
+| Brute force          | Mongo-backed rate limits on login, sign-up and activation (works across serverless instances).                                                              |
+| Timing               | Unknown emails cost the same as wrong passwords, so accounts cannot be enumerated.                                                                          |
+| CSRF                 | SameSite cookies plus a same-origin check on every write.                                                                                                   |
+| Admin                | The database enforces a single admin (unique partial index), so the first-user race is safe.                                                                |
+| Link previews (SSRF) | Only http(s). Private, loopback, link-local and cloud-metadata addresses are blocked at connect time on every redirect hop. Size and time limits apply.     |
+| Favicons             | Stored in MongoDB and served from your own origin, so the browser never contacts third-party sites. SVG icons are skipped.                                  |
+| Headers              | CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer and permissions policies.                                                                    |
+| Card images          | Fetched by the server with the same SSRF limits (5 MB cap), resized to a small WebP (400 px and 640 px), stored in MongoDB and served from your own origin. |
+| Validation           | Every input is checked with Zod on the server.                                                                                                              |
 
 ## Project layout
 

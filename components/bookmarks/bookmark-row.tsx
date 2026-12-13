@@ -1,64 +1,40 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
-import { MoreHorizontal } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { Button } from "@/components/ui/button";
+import { memo, type CSSProperties } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Shortcut } from "@/components/ui/shortcut";
 import { Favicon } from "@/components/bookmarks/favicon";
 import { GroupDot } from "@/components/bookmarks/group-dot";
+import { BookmarkMenuItems, contextPrims } from "@/components/bookmarks/bookmark-menu";
 import {
-  BookmarkMenuItems,
-  contextPrims,
-  dropdownPrims,
-} from "@/components/bookmarks/bookmark-menu";
+  MoreMenu,
+  RenameInput,
+  useBookmarkItem,
+} from "@/components/bookmarks/item-parts";
 import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { useApp } from "@/stores/app-store";
 import type { Bookmark, Group } from "@/types";
 
-const spring = { type: "spring", stiffness: 520, damping: 34 } as const;
-
-type Props = { bookmark: Bookmark; group?: Group; showGroup: boolean };
+type Props = {
+  bookmark: Bookmark;
+  group?: Group;
+  showGroup: boolean;
+  /** Position on the page, used to stagger the entrance. */
+  index: number;
+};
 
 export const BookmarkRow = memo(function BookmarkRow({
   bookmark,
   group,
   showGroup,
+  index,
 }: Props) {
-  const selectMode = useApp((s) => s.selectMode);
-  const selected = useApp((s) => s.selected.includes(bookmark.id));
-  const renaming = useApp((s) => s.renamingId === bookmark.id);
-  const setActive = useApp((s) => s.setActive);
-  const setRenaming = useApp((s) => s.setRenaming);
-  const toggleSelect = useApp((s) => s.toggleSelect);
-  const renameBookmark = useApp((s) => s.renameBookmark);
-  const committed = useRef(false);
-
-  useEffect(() => {
-    if (renaming) committed.current = false;
-  }, [renaming]);
-
-  function commit(value: string) {
-    if (committed.current) return;
-    committed.current = true;
-    const title = value.trim();
-    setRenaming(null);
-    if (title && title !== bookmark.title) renameBookmark(bookmark.id, title);
-  }
-
+  const { selectMode, selected, renaming, toggle, itemProps, linkProps } =
+    useBookmarkItem(bookmark);
   const date = (
     <span suppressHydrationWarning className="text-muted-foreground tabular-nums">
       {formatDate(bookmark.createdAt)}
@@ -68,39 +44,20 @@ export const BookmarkRow = memo(function BookmarkRow({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        <motion.li
-          layout="position"
-          initial={{ opacity: 0, scale: 0.96, y: -6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
-          transition={spring}
-          data-selected={selected}
-          onPointerEnter={() => setActive(bookmark.id)}
-          onPointerLeave={() => setActive(null)}
-          onFocus={() => setActive(bookmark.id)}
-          onBlur={() => setActive(null)}
-          className={cn(
-            "group relative -mx-3 flex items-center rounded-xl px-4 py-3 transition-colors hover:bg-muted has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 data-[selected=true]:bg-muted",
-          )}
+        <li
+          {...itemProps}
+          style={{ animationDelay: `${index * 25}ms` } as CSSProperties}
+          className="group relative -mx-3 flex animate-in items-center rounded-xl px-4 py-3 transition-colors duration-300 fill-mode-backwards fade-in slide-in-from-bottom-2 hover:bg-muted has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50 data-[selected=true]:bg-muted"
         >
-          <AnimatePresence initial={false}>
-            {selectMode && (
-              <motion.span
-                key="check"
-                className="relative z-10 flex shrink-0 items-center overflow-hidden"
-                initial={{ width: 0, marginRight: 0, opacity: 0, scale: 0.5 }}
-                animate={{ width: 16, marginRight: 12, opacity: 1, scale: 1 }}
-                exit={{ width: 0, marginRight: 0, opacity: 0, scale: 0.5 }}
-                transition={{ type: "spring", stiffness: 520, damping: 26 }}
-              >
-                <Checkbox
-                  checked={selected}
-                  onCheckedChange={() => toggleSelect(bookmark.id)}
-                  aria-label={`Select ${bookmark.title}`}
-                />
-              </motion.span>
-            )}
-          </AnimatePresence>
+          {selectMode && (
+            <span className="relative z-10 mr-3 flex shrink-0 animate-in items-center duration-200 zoom-in-50 fade-in">
+              <Checkbox
+                checked={selected}
+                onCheckedChange={toggle}
+                aria-label={`Select ${bookmark.title}`}
+              />
+            </span>
+          )}
 
           <span className="mr-3 flex size-4 shrink-0 items-center justify-center">
             <Favicon bookmark={bookmark} />
@@ -108,33 +65,10 @@ export const BookmarkRow = memo(function BookmarkRow({
 
           <div className="min-w-0 flex-1">
             {renaming ? (
-              <Input
-                autoFocus
-                defaultValue={bookmark.title}
-                maxLength={200}
-                aria-label="Bookmark title"
-                className="relative z-10 h-7 px-2"
-                onFocus={(e) => e.currentTarget.select()}
-                onBlur={(e) => commit(e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commit(e.currentTarget.value);
-                  if (e.key === "Escape") {
-                    committed.current = true;
-                    setRenaming(null);
-                  }
-                }}
-              />
+              <RenameInput bookmark={bookmark} />
             ) : (
               <a
-                href={bookmark.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (selectMode) {
-                    e.preventDefault();
-                    toggleSelect(bookmark.id);
-                  }
-                }}
+                {...linkProps}
                 className="flex min-w-0 items-baseline gap-2 outline-none after:absolute after:inset-0 after:content-['']"
               >
                 <span className="truncate font-medium">{bookmark.title}</span>
@@ -177,23 +111,9 @@ export const BookmarkRow = memo(function BookmarkRow({
           </span>
 
           <div className="relative z-10 -mr-1 ml-1 sm:hidden">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`More actions for ${bookmark.title}`}
-                >
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <BookmarkMenuItems prims={dropdownPrims} bookmark={bookmark} />
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <MoreMenu bookmark={bookmark} />
           </div>
-        </motion.li>
+        </li>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56">
         <BookmarkMenuItems prims={contextPrims} bookmark={bookmark} />

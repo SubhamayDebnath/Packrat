@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "motion/react";
 import {
   Dialog,
   DialogContent,
@@ -21,35 +22,37 @@ export function SettingsDialog() {
   const isAdmin = useApp((s) => s.user.isAdmin);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-h-[88dvh] gap-4 overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>Manage your account settings.</DialogDescription>
-        </DialogHeader>
-        <Tabs
-          value={tab === "users" && !isAdmin ? "general" : tab}
-          onValueChange={(v) => openSettings(v as SettingsTab)}
-          className="gap-5"
-        >
-          <TabsList>
-            <TabsTrigger value="general">General</TabsTrigger>
-            {isAdmin && <TabsTrigger value="users">Users</TabsTrigger>}
-            <TabsTrigger value="danger">Danger zone</TabsTrigger>
-          </TabsList>
-          <TabsContent value="general">
-            <GeneralTab />
-          </TabsContent>
-          {isAdmin && (
-            <TabsContent value="users">
-              <UsersTab />
+    <MotionConfig reducedMotion="user">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[88dvh] gap-4 overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Settings</DialogTitle>
+            <DialogDescription>Manage your account settings.</DialogDescription>
+          </DialogHeader>
+          <Tabs
+            value={tab === "users" && !isAdmin ? "general" : tab}
+            onValueChange={(v) => openSettings(v as SettingsTab)}
+            className="gap-5"
+          >
+            <TabsList>
+              <TabsTrigger value="general">General</TabsTrigger>
+              {isAdmin && <TabsTrigger value="users">Users</TabsTrigger>}
+              <TabsTrigger value="danger">Danger zone</TabsTrigger>
+            </TabsList>
+            <TabsContent value="general">
+              <GeneralTab />
             </TabsContent>
-          )}
-          <TabsContent value="danger">
-            <DangerTab />
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
+            {isAdmin && (
+              <TabsContent value="users">
+                <UsersTab />
+              </TabsContent>
+            )}
+            <TabsContent value="danger">
+              <DangerTab />
+            </TabsContent>
+          </Tabs>
+        </DialogContent>
+      </Dialog>
+    </MotionConfig>
   );
 }

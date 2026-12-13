@@ -12,11 +12,15 @@ const bookmarkSchema = new mongoose.Schema(
     faviconData: { type: Buffer, select: false },
     faviconType: { type: String, select: false },
     faviconVersion: { type: Number, default: 0 },
+    // Card image. ogImage: undefined = not looked up yet, "" = the page has none.
+    ogImage: { type: String, maxlength: 2048 },
+    thumbData: { type: Buffer, select: false },
+    imageVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
 
-bookmarkSchema.index({ userId: 1, createdAt: -1 });
+bookmarkSchema.index({ userId: 1, createdAt: -1, _id: -1 });
 bookmarkSchema.index({ groupId: 1 });
 
 export type BookmarkDoc = InferSchemaType<typeof bookmarkSchema> & {

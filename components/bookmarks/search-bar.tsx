@@ -1,18 +1,22 @@
 "use client";
 
-import { Plus, Search, X } from "lucide-react";
+import { LayoutGrid, List, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Shortcut } from "@/components/ui/shortcut";
 import { useModKey } from "@/hooks/use-platform";
 import { useApp } from "@/stores/app-store";
 import { useUi } from "@/stores/ui";
 
-/** One row: the search input takes all the free width, the add button sits beside it. */
+/** One row: the search input takes all the free width, the add and view buttons sit beside it. */
 export function SearchBar() {
   const query = useApp((s) => s.query);
   const setQuery = useApp((s) => s.setQuery);
   const openAddLink = useUi((s) => s.openAddLink);
+  const view = useApp((s) => s.view);
+  const setView = useApp((s) => s.setView);
   const mod = useModKey();
+  const next = view === "list" ? "card" : "list";
+  const viewLabel = next === "card" ? "Show as cards" : "Show as list";
 
   return (
     <div className="flex items-center gap-2">
@@ -62,6 +66,23 @@ export function SearchBar() {
         title={`Add a link (${mod} K)`}
       >
         <Plus />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        className="shrink-0"
+        onClick={() => setView(next)}
+        aria-label={viewLabel}
+        title={viewLabel}
+      >
+        {/* Keyed so the new icon animates in on every switch. */}
+        <span key={view} className="animate-in duration-200 zoom-in-75 fade-in">
+          {next === "card" ? (
+            <LayoutGrid className="size-4" />
+          ) : (
+            <List className="size-4" />
+          )}
+        </span>
       </Button>
     </div>
   );

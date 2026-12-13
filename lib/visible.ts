@@ -1,6 +1,6 @@
 import type { Bookmark, Group } from "@/types";
 
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 10;
 
 /** Without a query: the current group. With a query: every group, each word matching title, link or group name. */
 export function filterBookmarks(
@@ -20,6 +20,9 @@ export function filterBookmarks(
 }
 
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
+export const parsePage = (value: string | null | undefined) =>
+  Math.max(1, Math.min(Number.parseInt(value ?? "1", 10) || 1, 10_000));
+
 export const clampPage = (page: number, total: number) =>
   Math.min(Math.max(1, page), pageCount(total));
 export const pageSlice = <T>(items: T[], page: number) =>

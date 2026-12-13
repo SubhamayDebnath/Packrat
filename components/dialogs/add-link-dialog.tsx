@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Globe, Loader2 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { MotionConfig, AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,11 +40,13 @@ export function AddLinkDialog() {
   const { open, url } = useUi((s) => s.addLink);
   const close = useUi((s) => s.closeAddLink);
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent>
-        <AddLinkForm initialUrl={url} onDone={close} />
-      </DialogContent>
-    </Dialog>
+    <MotionConfig reducedMotion="user">
+      <Dialog open={open} onOpenChange={(o) => !o && close()}>
+        <DialogContent>
+          <AddLinkForm initialUrl={url} onDone={close} />
+        </DialogContent>
+      </Dialog>
+    </MotionConfig>
   );
 }
 

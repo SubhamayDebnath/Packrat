@@ -21,10 +21,11 @@ export type Bookmark = {
   groupId: string;
   url: string;
   title: string;
-  description: string;
   domain: string;
   /** 0 = no favicon stored. Otherwise used as a cache-busting version. */
   favicon: number;
+  /** -1 = the page has no preview image. Otherwise a cache-busting version. */
+  image: number;
   createdAt: string;
 };
 
