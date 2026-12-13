@@ -11,7 +11,7 @@ export function Dashboard() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-40">
+      <main className="mx-auto w-full max-w-3xl px-4 pt-6 pb-40">
         <SearchBar />
         <BookmarkList />
       </main>
